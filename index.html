@@ -1,0 +1,462 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mechanical Properties of Fluids - Numerical Problems</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400&display=swap" rel="stylesheet">
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: url('https://images.unsplash.com/photo-1507413245164-6160d8298b31?ixlib=rb-4.0.3&auto=format&fit=crop&w=828&q=80') no-repeat center center fixed;
+            background-size: cover;
+            color: #f4f4f4;
+            line-height: 1.6;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 50, 0.7);
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 100%;
+            width: 100%;
+            padding: 15px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: #1a1a40;
+            padding: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        header h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8em;
+            color: #ffd700;
+            text-align: center;
+        }
+
+        nav {
+            margin-top: 10px;
+            text-align: center;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        nav a {
+            color: #f4f4f4;
+            text-decoration: none;
+            margin: 5px 10px;
+            font-size: 0.9em;
+            transition: color 0.3s;
+        }
+
+        nav a:hover {
+            color: #87ceeb;
+        }
+
+        section {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        section h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.6em;
+            color: #ffd700;
+            margin-bottom: 15px;
+        }
+
+        section h3 {
+            font-size: 1.3em;
+            color: #1a1a40;
+            margin-top: 15px;
+        }
+
+        section p, section li {
+            font-size: 0.95em;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .formula {
+            color: #87ceeb;
+            font-family: 'Poppins', monospace;
+            font-size: 1em;
+            background: #f0f8ff;
+            padding: 8px;
+            border-radius: 5px;
+            display: block;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+
+        .result {
+            color: #32cd32;
+            font-weight: bold;
+        }
+
+        .watermark {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            font-size: 0.7em;
+            color: rgba(0, 0, 0, 0.3);
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .example {
+            background: #e6f3fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        @media (max-width: 576px) {
+            header h1 {
+                font-size: 1.5em;
+            }
+
+            nav a {
+                font-size: 0.8em;
+                margin: 5px;
+            }
+
+            section {
+                padding: 15px;
+            }
+
+            section h2 {
+                font-size: 1.4em;
+            }
+
+            section h3 {
+                font-size: 1.1em;
+            }
+
+            section p, section li {
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay"></div>
+    <header>
+        <h1>Mechanical Properties of Fluids - Numerical Problems</h1>
+        <nav>
+            <a href="#pressure">Pressure</a>
+            <a href="#surface-tension">Surface Tension</a>
+            <a href="#capillary-action">Capillary Action</a>
+            <a href="#viscosity">Viscosity</a>
+            <a href="#fluid-flow">Fluid Flow</a>
+        </nav>
+    </header>
+    <div class="container">
+        <section id="pressure">
+            <h2>Pressure</h2>
+            <div class="example">
+                <h3>Problem 1: Pressure by Student</h3>
+                <p>A student of mass 50 kg stands on both feet. Estimate the pressure exerted on the ground, assuming each foot has an area of 100 cm². Use \( g = 10 \, \text{m/s}^2 \). By what factor does the pressure change if the student lies on their back with a contact area of 0.3 m²?</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Force: \( F = mg = 50 \times 10 = 500 \, \text{N} \).</li>
+                    <li>Total area (standing): \( A = 2 \times 100 \times 10^{-4} = 0.02 \, \text{m}^2 \).</li>
+                    <li>Pressure: \( P = \frac{F}{A} = \frac{500}{0.02} = 25000 \, \text{Pa} \).</li>
+                    <li>Area (lying): \( A = 0.3 \, \text{m}^2 \).</li>
+                    <li>Pressure (lying): \( P' = \frac{500}{0.3} = 1666.67 \, \text{Pa} \).</li>
+                    <li>Factor: \( \frac{P}{P'} = \frac{25000}{1666.67} \approx 15 \).</li>
+                </ol>
+                <p class="result">Pressure (standing): \( 2.5 \times 10^4 \, \text{Pa} \), Factor: 15</p>
+            </div>
+            <div class="example">
+                <h3>Problem 2: Pressure in Ocean</h3>
+                <p>Find the pressure 200 m below the ocean surface (\( \rho = 1060 \, \text{kg/m}^3 \), \( P_0 = 1.013 \times 10^5 \, \text{Pa} \), \( g = 9.8 \, \text{m/s}^2 \)).</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Liquid pressure: \( h \rho g = 200 \times 1060 \times 9.8 = 2.0776 \times 10^6 \, \text{Pa} \).</li>
+                    <li>Total pressure: \( P = P_0 + h \rho g = 1.013 \times 10^5 + 2.0776 \times 10^6 = 2.1789 \times 10^6 \, \text{Pa} \).</li>
+                </ol>
+                <p class="result">\[ P = 21.789 \times 10^5 \, \text{Pa} \]</p>
+            </div>
+            <div class="example">
+                <h3>Problem 3: Gauge Pressure in Tank</h3>
+                <p>Calculate the gauge pressure at a depth of 10 m in a water tank (\( \rho = 1000 \, \text{kg/m}^3 \), \( g = 9.8 \, \text{m/s}^2 \)).</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Gauge pressure: \( P_{\text{gauge}} = h \rho g = 10 \times 1000 \times 9.8 = 98000 \, \text{Pa} \).</li>
+                </ol>
+                <p class="result">\[ P_{\text{gauge}} = 9.8 \times 10^4 \, \text{Pa} \]</p>
+            </div>
+            <div class="example">
+                <h3>Problem 4: Hydraulic Lift</h3>
+                <p>A hydraulic lift has an input piston of area 30 cm² and an output piston of area 1500 cm². If a force of 25 N is applied to the input piston, find the output force.</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Convert areas: \( A_1 = 30 \times 10^{-4} = 0.003 \, \text{m}^2 \), \( A_2 = 1500 \times 10^{-4} = 0.15 \, \text{m}^2 \).</li>
+                    <li>Pressure: \( P = \frac{F_1}{A_1} = \frac{25}{0.003} = 8333.33 \, \text{Pa} \).</li>
+                    <li>Output force: \( F_2 = P A_2 = 8333.33 \times 0.15 = 1250 \, \text{N} \).</li>
+                </ol>
+                <p class="result">\[ F_2 = 1250 \, \text{N} \]</p>
+            </div>
+            <div class="example">
+                <h3>Problem 5: Mercury Barometer</h3>
+                <p>A mercury barometer shows a column height of 76 cm (\( \rho = 13.6 \times 10^3 \, \text{kg/m}^3 \), \( g = 9.8 \, \text{m/s}^2 \)). Calculate atmospheric pressure.</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Pressure: \( P_0 = h \rho g = 0.76 \times 13.6 \times 10^3 \times 9.8 = 1.013 \times 10^5 \, \text{Pa} \).</li>
+                </ol>
+                <p class="result">\[ P_0 = 1.013 \times 10^5 \, \text{Pa} \]</p>
+            </div>
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="surface-tension">
+            <h2>Surface Tension</h2>
+            <div class="example">
+                <h3>Problem 6: Work in Soap Film</h3>
+                <p>A soap film expands from 2 cm × 2 cm to 3 cm × 3 cm (\( T = 3 \times 10^{-2} \, \text{N/m} \)). Calculate the work done.</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Initial area: \( A_1 = 2 \times 2 \times 10^{-4} = 4 \times 10^{-4} \, \text{m}^2 \).</li>
+                    <li>Final area: \( A_2 = 3 \times 3 \times 10^{-4} = 9 \times 10^{-4} \, \text{m}^2 \).</li>
+                    <li>Area change: \( \Delta A = 9 \times 10^{-4} - 4 \times 10^{-4} = 5 \times 10^{-4} \, \text{m}^2 \).</li>
+                    <li>Work done (two surfaces): \( W = 2 T \Delta A = 2 \times 3 \times 10^{-2} \times 5 \times 10^{-4} = 3 \times 10^{-5} \, \text{J} \).</li>
+                </ol>
+                <p class="result">\[ W = 3 \times 10^{-5} \, \text{J} \]</p>
+            </div>
+            <div class="example">
+                <h3>Problem 7: Excess Pressure in Drop</h3>
+                <p>Calculate the excess pressure inside a water drop of radius 0.1 mm (\( T = 0.072 \, \text{N/m} \)).</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Excess pressure: \( P_i - P_0 = \frac{2 T}{r} \).</li>
+                    <li>Substitute: \( P_i - P_0 = \frac{2 \times 0.072}{0.1 \times 10^{-3}} = 1440 \, \text{Pa} \).</li>
+                </ol>
+                <p class="result">\[ P_i - P_0 = 1440 \, \text{Pa} \]</p>
+            </div>
+            <div class="example">
+                <h3>Problem 8: Surface Tension Force</h3>
+                <p>A wire ring of diameter 5 cm is dipped in a soap solution (\( T = 0.03 \, \text{N/m} \)). Find the force required to break the film.</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Circumference: \( L = \pi \times 0.05 = 0.157 \, \text{m} \).</li>
+                    <li>Force (two surfaces): \( F = 2 T L = 2 \times 0.03 \times 0.157 = 0.00942 \, \text{N} \).</li>
+                </ol>
+                <p class="result">\[ F = 9.42 \times 10^{-3} \, \text{N} \]</p>
+            </div>
+            <div class="example">
+                <h3>Problem 9: Angle of Contact</h3>
+                <p>For a liquid-solid pair, \( T_1 = 0.05 \, \text{N/m} \), \( T_2 = 0.08 \, \text{N/m} \), \( T_3 = 0.07 \, \text{N/m} \). Find the angle of contact.</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Use: \( \cos \theta = \frac{T_2 - T_1}{T_3} \).</li>
+                    <li>Substitute: \( \cos \theta = \frac{0.08 - 0.05}{0.07} = \frac{0.03}{0.07} = 0.4286 \).</li>
+                    <li>Angle: \( \theta = \cos^{-1}(0.4286) \approx 64.7^\circ \).</li>
+                </ol>
+                <p class="result">\[ \theta \approx 64.7^\circ \]</p>
+            </div>
+            <div class="example">
+                <h3>Problem 10: Work to Form Drop</h3>
+                <p>Calculate the work done to form a water drop of radius 1 mm (\( T = 0.072 \, \text{N/m} \)).</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Surface area: \( A = 4 \pi r^2 = 4 \times 3.142 \times (10^{-3})^2 = 1.257 \times 10^{-5} \, \text{m}^2 \).</li>
+                    <li>Work: \( W = T A = 0.072 \times 1.257 \times 10^{-5} = 9.05 \times 10^{-7} \, \text{J} \).</li>
+                </ol>
+                <p class="result">\[ W = 9.05 \times 10^{-7} \, \text{J} \]</p>
+            </div>
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="capillary-action">
+            <h2>Capillary Action</h2>
+            <div class="example">
+                <h3>Problem 11: Capillary Rise in Water</h3>
+                <p>Calculate the height of water rise in a capillary tube of radius 0.2 mm (\( T = 0.072 \, \text{N/m} \), \( \rho = 1000 \, \text{kg/m}^3 \), \( \theta = 0^\circ \), \( g = 9.8 \, \text{m/s}^2 \)).</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Formula: \( h = \frac{2 T \cos \theta}{r \rho g} \).</li>
+                    <li>Substitute: \( h = \frac{2 \times 0.072 \times 1}{0.2 \times 10^{-3} \times 1000 \times 9.8} = \frac{0.144}{1.96} = 0.0735 \, \text{m} \).</li>
+                </ol>
+                <p class="result">\[ h = 7.35 \, \text{cm} \]</p>
+            </div>
+            <div class="example">
+                <h3>Problem 12: Capillary Fall in Mercury</h3>
+                <p>Find the angle of contact for mercury in a capillary tube (\( r = 0.5 \, \text{mm} \), \( h = -0.04 \, \text{m} \), \( \rho = 13.6 \times 10^3 \, \text{kg/m}^3 \), \( T = 0.465 \, \text{N/m} \), \( g = 9.8 \, \text{m/s}^2 \)).</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Formula: \( \cos \theta = \frac{h r \rho g}{2 T} \).</li>
+                    <li>Substitute: \( \cos \theta = \frac{-0.04 \times 0.5 \times 10^{-3} \times 13.6 \times 10^3 \times 9.8}{2 \times 0.465} \).</li>
+                    <li>Calculate: \( \cos \theta = \frac{-2.6656 \times 10^{-3}}{0.93} = -0.5732 \).</li>
+                    <li>Angle: \( \theta = 180^\circ - \cos^{-1}(0.5732) = 124^\circ 58' \).</li>
+                </ol>
+                <p class="result">\[ \theta = 124^\circ 58' \]</p>
+            </div>
+            <div class="example">
+                <h3>Problem 13: Capillary Tube Radius</h3>
+                <p>Water rises to 5 cm in a capillary tube (\( T = 0.072 \, \text{N/m} \), \( \rho = 1000 \, \text{kg/m}^3 \), \( \theta = 0^\circ \), \( g = 9.8 \, \text{m/s}^2 \)). Find the tube radius.</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Formula: \( r = \frac{2 T \cos \theta}{h \rho g} \).</li>
+                    <li>Substitute: \( r = \frac{2 \times 0.072 \times 1}{0.05 \times 1000 \times 9.8} = \frac{0.144}{490} = 2.94 \times 10^{-4} \, \text{m} \).</li>
+                </ol>
+                <p class="result">\[ r = 0.294 \, \text{mm} \]</p>
+            </div>
+            <div class="example">
+                <h3>Problem 14: Surface Tension from Capillary</h3>
+                <p>Water rises 10 cm in a capillary tube of radius 0.1 mm (\( \rho = 1000 \, \text{kg/m}^3 \), \( \theta = 0^\circ \), \( g = 9.8 \, \text{m/s}^2 \)). Find the surface tension.</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Formula: \( T = \frac{h r \rho g}{2 \cos \theta} \).</li>
+                    <li>Substitute: \( T = \frac{0.1 \times 0.1 \times 10^{-3} \times 1000 \times 9.8}{2 \times 1} = 0.049 \, \text{N/m} \).</li>
+                </ol>
+                <p class="result">\[ T = 0.049 \, \text{N/m} \]</p>
+            </div>
+            <div class="example">
+                <h3>Problem 15: Capillary Height Difference</h3>
+                <p>Compare the capillary rise of water (\( T = 0.072 \, \text{N/m} \), \( \theta = 0^\circ \)) and alcohol (\( T = 0.022 \, \text{N/m} \), \( \theta = 0^\circ \), \( \rho = 790 \, \text{kg/m}^3 \)) in a 0.2 mm radius tube (\( \rho_{\text{water}} = 1000 \, \text{kg/m}^3 \), \( g = 9.8 \, \text{m/s}^2 \)).</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Water: \( h_w = \frac{2 \times 0.072}{0.2 \times 10^{-3} \times 1000 \times 9.8} = 0.0735 \, \text{m} = 7.35 \, \text{cm} \).</li>
+                    <li>Alcohol: \( h_a = \frac{2 \times 0.022}{0.2 \times 10^{-3} \times 790 \times 9.8} = 0.0284 \, \text{m} = 2.84 \, \text{cm} \).</li>
+                    <li>Ratio: \( \frac{h_w}{h_a} = \frac{7.35}{2.84} \approx 2.59 \).</li>
+                </ol>
+                <p class="result">Water: 7.35 cm, Alcohol: 2.84 cm, Ratio: 2.59</p>
+            </div>
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="viscosity">
+            <h2>Viscosity</h2>
+            <div class="example">
+                <h3>Problem 16: Viscous Force on Sphere</h3>
+                <p>A sphere of radius 0.3 mm moves at 2 m/s through a fluid (\( \eta = 0.833 \, \text{Ns/m}^2 \)). Find the viscous force.</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Formula: \( F = 6 \pi \eta r v \).</li>
+                    <li>Substitute: \( F = 6 \times 3.142 \times 0.833 \times 0.3 \times 10^{-3} \times 2 = 9.422 \times 10^{-3} \, \text{N} \).</li>
+                </ol>
+                <p class="result">\[ F = 9.422 \times 10^{-3} \, \text{N} \]</p>
+            </div>
+            <div class="example">
+                <h3>Problem 17: Terminal Velocity</h3>
+                <p>A steel sphere (\( \rho_s = 7800 \, \text{kg/m}^3 \), \( r = 1 \, \text{mm} \)) falls in oil (\( \rho_o = 900 \, \text{kg/m}^3 \), \( \eta = 0.9 \, \text{Ns/m}^2 \), \( g = 9.8 \, \text{m/s}^2 \)). Find the terminal velocity.</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Formula: \( v_t = \frac{2 r^2 g (\rho_s - \rho_o)}{9 \eta} \).</li>
+                    <li>Substitute: \( v_t = \frac{2 \times (10^{-3})^2 \times 9.8 \times (7800 - 900)}{9 \times 0.9} \).</li>
+                    <li>Calculate: \( v_t = \frac{2 \times 10^{-6} \times 9.8 \times 6900}{8.1} = 0.0167 \, \text{m/s} \).</li>
+                </ol>
+                <p class="result">\[ v_t = 1.67 \, \text{cm/s} \]</p>
+            </div>
+            <div class="example">
+                <h3>Problem 18: Viscosity of Fluid</h3>
+                <p>A sphere (\( r = 0.5 \, \text{mm} \)) falls at 0.02 m/s terminal velocity in a fluid (\( \rho_s = 8000 \, \text{kg/m}^3 \), \( \rho_f = 1000 \, \text{kg/m}^3 \), \( g = 9.8 \, \text{m/s}^2 \)). Find the viscosity.</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Formula: \( \eta = \frac{2 r^2 g (\rho_s - \rho_f)}{9 v_t} \).</li>
+                    <li>Substitute: \( \eta = \frac{2 \times (0.5 \times 10^{-3})^2 \times 9.8 \times (8000 - 1000)}{9 \times 0.02} \).</li>
+                    <li>Calculate: \( \eta = \frac{2 \times 0.25 \times 10^{-6} \times 9.8 \times 7000}{0.18} = 0.191 \, \text{Ns/m}^2 \).</li>
+                </ol>
+                <p class="result">\[ \eta = 0.191 \, \text{Ns/m}^2 \]</p>
+            </div>
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="fluid-flow">
+            <h2>Fluid Flow</h2>
+            <div class="example">
+                <h3>Problem 19: Equation of Continuity</h3>
+                <p>A pipe has a diameter of 5 cm with water flowing at 2 m/s. It narrows to 2.5 cm. Find the velocity in the narrow section (\( \rho = 1000 \, \text{kg/m}^3 \)).</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Areas: \( A_1 = \pi (0.025)^2 = 1.963 \times 10^{-3} \, \text{m}^2 \), \( A_2 = \pi (0.0125)^2 = 4.909 \times 10^{-4} \, \text{m}^2 \).</li>
+                    <li>Continuity: \( A_1 v_1 = A_2 v_2 \).</li>
+                    <li>Solve: \( v_2 = \frac{A_1 v_1}{A_2} = \frac{1.963 \times 10^{-3} \times 2}{4.909 \times 10^{-4}} = 8 \, \text{m/s} \).</li>
+                </ol>
+                <p class="result">\[ v_2 = 8 \, \text{m/s} \]</p>
+            </div>
+            <div class="example">
+                <h3>Problem 20: Bernoulli’s Equation</h3>
+                <p>Water flows through a horizontal pipe (\( v_1 = 5 \, \text{m/s} \), \( v_2 = 10 \, \text{m/s} \), \( \rho = 1000 \, \text{kg/m}^3 \)). Find the pressure difference.</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Bernoulli’s: \( P_1 + \frac{1}{2} \rho v_1^2 = P_2 + \frac{1}{2} \rho v_2^2 \).</li>
+                    <li>Rearrange: \( P_1 - P_2 = \frac{1}{2} \rho (v_2^2 - v_1^2) \).</li>
+                    <li>Substitute: \( P_1 - P_2 = \frac{1}{2} \times 1000 \times (10^2 - 5^2) = 500 \times 75 = 37500 \, \text{Pa} \).</li>
+                </ol>
+                <p class="result">\[ P_1 - P_2 = 3.75 \times 10^4 \, \text{Pa} \]</p>
+            </div>
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+    </div>
+</body>
+</html>
